@@ -44,7 +44,7 @@ class PairAnalyzerTest {
     }
 
     private fun check(tol: Int) {
-        val res = PairAnalyzer.compare(base, next, DetectParams(tol = tol))
+        val res = PairAnalyzer.compare(base, next, DetectParams(tol = tol, ringMargin = null))
         val tag = "tol$tol"
         val expected = ref.filter { it[0] == tag && it[1] == "hit" }
         val total = ref.first { it[0] == tag && it[1] == "total" }[2].toInt()
@@ -70,4 +70,16 @@ class PairAnalyzerTest {
 
     @Test fun tolerance3MatchesPrototype() = check(3)
     @Test fun tolerance1MatchesPrototype() = check(1)
+
+    @Test
+    fun ringFilterDropsHitsOutsideRings() {
+        val all = PairAnalyzer.compare(base, next, DetectParams(tol = 3, ringMargin = null)).hits
+        val inRings = PairAnalyzer.compare(base, next, DetectParams(tol = 3)).hits
+        val disc = next.target!!.disc
+        println("filtr pierścieni: ${all.size} -> ${inRings.size}")
+        assertTrue(inRings.size < all.size)
+        assertTrue(inRings.all { discDistance(it.x, it.y, disc) <= 2.75 })
+        // Kropki w pierścieniach zostają.
+        for ((dx, dy) in dots.drop(1)) assertTrue(inRings.any { hypot(it.x - dx, it.y - dy) < 12 }, "brak ($dx,$dy)")
+    }
 }

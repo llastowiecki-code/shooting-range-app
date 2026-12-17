@@ -10,6 +10,12 @@ data class DetectParams(
     val tol: Int = 1,
     val blackFrom: Int = 7,
     val limit: Int = 40,
+    /**
+     * Gdy znamy czarne pole: odrzuć wykrycia dalej niż ringMargin × promień pierścienia 1.
+     * Usuwa fałszywe kółka na palcach, stole, tabelce wyników i krawędzi kartki.
+     * null = bez tego filtra (zachowanie prototypu).
+     */
+    val ringMargin: Double? = 1.1,
 )
 
 /** Obraz przygotowany do porównań: piramida, filtr górnoprzepustowy i znaleziona tarcza. */
@@ -49,8 +55,17 @@ object PairAnalyzer {
         val maxA = max(400, (w.toDouble() * w * 0.0004).roundToInt())
         val res = detect(dm, w, h, params.thr, params.minArea, maxA, params.limit)
         val disc = next.target?.disc
+        val outer = params.ringMargin?.let { 10.0 / (11 - params.blackFrom) * it }
         val hits = res.items.filter { reg.contains(it.x, it.y) }
+            .filter { b -> disc == null || outer == null || discDistance(b.x, b.y, disc) <= outer }
             .map { Hit(it.x, it.y, it.r, it.area, scoreAt(it.x, it.y, it.r, disc, params.blackFrom)) }
         return PairResult(hits, res.total, grid.n, next.target, grid.a)
     }
+}
+
+/** Odległość od środka tarczy w promieniach czarnego pola. */
+fun discDistance(x: Double, y: Double, d: Disc): Double {
+    val dx = (x - d.cx) / d.rx
+    val dy = (y - d.cy) / d.ry
+    return kotlin.math.sqrt(dx * dx + dy * dy)
 }
