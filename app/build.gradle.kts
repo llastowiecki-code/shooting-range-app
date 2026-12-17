@@ -48,6 +48,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core"))
     val cameraVersion = "1.4.1"
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)

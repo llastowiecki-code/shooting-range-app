@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "TarczaLive"
-include(":app")
+include(":app", ":core")
