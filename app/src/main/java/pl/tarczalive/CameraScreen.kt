@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -88,6 +89,8 @@ fun CameraScreen() {
     var analysisSize by remember { mutableStateOf("?") }
     var captureSize by remember { mutableStateOf("?") }
     var lensInfo by remember { mutableStateOf("") }
+    // true = bez ImageCapture, żeby analiza mogła dostać wyższą rozdzielczość.
+    var analysisOnly by remember { mutableStateOf(false) }
 
     val previewView = remember {
         PreviewView(context).apply {
@@ -96,7 +99,7 @@ fun CameraScreen() {
         }
     }
 
-    DisposableEffect(lifecycleOwner) {
+    DisposableEffect(lifecycleOwner, analysisOnly) {
         val providerFuture = ProcessCameraProvider.getInstance(context)
         val cameraManager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
         var lastPhysical: String? = null
@@ -165,16 +168,24 @@ fun CameraScreen() {
 
             try {
                 provider.unbindAll()
-                val cam = provider.bindToLifecycle(
-                    lifecycleOwner,
-                    CameraSelector.DEFAULT_BACK_CAMERA,
-                    preview,
-                    analysis,
-                    capture,
-                )
+                val cam = if (analysisOnly) {
+                    provider.bindToLifecycle(
+                        lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis,
+                    )
+                } else {
+                    provider.bindToLifecycle(
+                        lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis, capture,
+                    )
+                }
                 camera = cam
-                imageCapture = capture
-                capture.resolutionInfo?.resolution?.let { captureSize = "${it.width}×${it.height}" }
+                if (analysisOnly) {
+                    imageCapture = null
+                    captureSize = "wyłączone"
+                } else {
+                    imageCapture = capture
+                    capture.resolutionInfo?.resolution?.let { captureSize = "${it.width}×${it.height}" }
+                }
+                analysis.resolutionInfo?.resolution?.let { analysisSize = "${it.width}×${it.height}" }
 
                 val c2 = Camera2CameraInfo.from(cam.cameraInfo)
                 val logicalId = c2.cameraId
@@ -248,9 +259,17 @@ fun CameraScreen() {
                     modifier = Modifier.weight(1f),
                 )
             }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Analiza w max. rozdzielczości (bez zdjęć)",
+                    color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f),
+                )
+                Switch(checked = analysisOnly, onCheckedChange = { analysisOnly = it })
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(
                     onClick = { takePhoto(context, imageCapture) },
+                    enabled = imageCapture != null,
                     modifier = Modifier.weight(1f),
                 ) { Text("Zdjęcie") }
                 Button(
