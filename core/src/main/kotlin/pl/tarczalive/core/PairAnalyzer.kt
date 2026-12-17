@@ -25,6 +25,8 @@ data class PairResult(
     /** Ile kafelków zgodziło się co do dopasowania; mniej niż 6 = słabe dopasowanie. */
     val alignTiles: Int,
     val target: Target?,
+    /** Dopasowanie nowy -> baza (w skali 1/4), do przeniesienia starych znaczników. */
+    val affine: Affine,
 ) {
     val weakAlign get() = alignTiles < 6
 }
@@ -49,6 +51,6 @@ object PairAnalyzer {
         val disc = next.target?.disc
         val hits = res.items.filter { reg.contains(it.x, it.y) }
             .map { Hit(it.x, it.y, it.r, it.area, scoreAt(it.x, it.y, it.r, disc, params.blackFrom)) }
-        return PairResult(hits, res.total, grid.n, next.target)
+        return PairResult(hits, res.total, grid.n, next.target, grid.a)
     }
 }

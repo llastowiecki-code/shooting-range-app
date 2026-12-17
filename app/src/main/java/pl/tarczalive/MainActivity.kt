@@ -10,7 +10,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +50,20 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun App() {
+    var tab by remember { mutableStateOf(1) }
+    Column(Modifier.fillMaxSize()) {
+        TabRow(selectedTabIndex = tab, modifier = Modifier.statusBarsPadding()) {
+            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Na żywo") })
+            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Ze zdjęć") })
+        }
+        Box(Modifier.weight(1f).navigationBarsPadding()) {
+            if (tab == 0) LiveTab() else PhotoModeScreen()
+        }
+    }
+}
+
+@Composable
+private fun LiveTab() {
     val context = LocalContext.current
     var granted by remember {
         mutableStateOf(
