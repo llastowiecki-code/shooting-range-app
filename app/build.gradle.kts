@@ -12,11 +12,25 @@ android {
         applicationId = "pl.tarczalive"
         minSdk = 29
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2"
+        versionCode = 3
+        versionName = "0.2.1"
+    }
+
+    // Wspólny klucz debug w repo: APK z chmury i z Android Studio
+    // mają ten sam podpis, więc instalują się jedna na drugiej.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
             isMinifyEnabled = false
         }
